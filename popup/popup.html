@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WCAG 2.2 Checker</title>
+<style>
+  :root {
+    --blue: #1e40af; --blue-mid: #3b82f6; --blue-light: #eff6ff;
+    --green: #15803d; --green-light: #f0fdf4; --green-mid: #86efac;
+    --amber: #b45309; --amber-light: #fffbeb; --amber-mid: #fcd34d;
+    --red: #b91c1c; --red-light: #fef2f2; --red-mid: #fca5a5;
+    --purple: #7c3aed; --purple-light: #f3e8ff;
+    --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb;
+    --gray-400: #9ca3af; --gray-500: #6b7280; --gray-600: #4b5563;
+    --gray-700: #374151; --gray-800: #1f2937; --gray-900: #111827;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 380px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px; color: var(--gray-800); background: #fff;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: white; padding: 14px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-logo {
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.15);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; letter-spacing: -1px;
+  }
+  .header-text h1 { font-size: 14px; font-weight: 700; }
+  .header-text p { font-size: 11px; opacity: 0.8; margin-top: 1px; }
+  .wcag-version-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+  }
+
+  /* Scan area */
+  .scan-area { padding: 12px 16px; border-bottom: 1px solid var(--gray-200); }
+  #scan-btn {
+    width: 100%; padding: 11px;
+    background: var(--blue); color: white; border: none;
+    border-radius: var(--radius); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  #scan-btn:hover { background: #1d4ed8; }
+  #scan-btn:disabled { background: var(--gray-200); color: var(--gray-500); cursor: not-allowed; }
+
+  /* Loading */
+  .loading {
+    display: none; align-items: center; justify-content: center;
+    gap: 10px; padding: 22px; color: var(--gray-500);
+  }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--gray-200); border-top-color: var(--blue);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Score ring section */
+  .score-section {
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--gray-50);
+  }
+  .score-ring { width: 70px; height: 70px; position: relative; flex-shrink: 0; }
+  .score-ring svg { width: 70px; height: 70px; transform: rotate(-90deg); }
+  .score-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.7s ease; }
+  .score-ring .track { stroke: var(--gray-200); }
+  .score-ring .label {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .score-ring .num { font-size: 20px; font-weight: 800; line-height: 1; }
+  .score-ring .pct { font-size: 10px; color: var(--gray-500); }
+  .score-meta h2 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .score-meta .url { font-size: 11px; color: var(--gray-500); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .issues-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 5px; padding: 3px 8px;
+    border-radius: 12px; font-size: 11px; font-weight: 600;
+  }
+
+  /* WCAG 2.2 new criteria banner */
+  .wcag22-banner {
+    margin: 0 16px 10px;
+    background: linear-gradient(135deg, #f3e8ff 0%, #ede9fe 100%);
+    border: 1.5px solid #c4b5fd;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .wcag22-banner .badge-icon { font-size: 18px; }
+  .wcag22-banner .text { flex: 1; }
+  .wcag22-banner .title { font-size: 12px; font-weight: 700; color: var(--purple); }
+  .wcag22-banner .sub { font-size: 11px; color: #6d28d9; margin-top: 1px; }
+  .wcag22-stat { font-size: 15px; font-weight: 800; color: var(--purple); }
+
+  /* Level cards */
+  .levels {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 7px; padding: 10px 16px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .level-card {
+    background: var(--gray-50); border-radius: var(--radius);
+    padding: 9px 8px; text-align: center;
+    border: 1.5px solid var(--gray-200); transition: border-color 0.2s;
+  }
+  .level-card .level-label { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; color: var(--gray-500); }
+  .level-card .level-score { font-size: 22px; font-weight: 800; line-height: 1.2; }
+  .level-card .level-sub { font-size: 10px; color: var(--gray-500); margin-top: 1px; }
+  .level-card.pass { border-color: var(--green-mid); background: var(--green-light); }
+  .level-card.fail { border-color: var(--red-mid); background: var(--red-light); }
+  .level-card.warn { border-color: var(--amber-mid); background: var(--amber-light); }
+  .level-card.pass .level-score { color: var(--green); }
+  .level-card.fail .level-score { color: var(--red); }
+  .level-card.warn .level-score { color: var(--amber); }
+
+  /* Principles */
+  .principles { padding: 10px 16px; border-bottom: 1px solid var(--gray-200); }
+  .principles-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gray-500); margin-bottom: 8px; }
+  .principle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .principle-icon { width: 18px; font-size: 12px; text-align: center; }
+  .principle-label { width: 88px; font-size: 11px; font-weight: 500; }
+  .bar-track { flex: 1; height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .principle-pct { width: 30px; text-align: right; font-size: 11px; color: var(--gray-500); }
+
+  /* Actions */
+  .actions { padding: 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .btn-action {
+    width: 100%; padding: 9px 12px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius);
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; background: white; color: var(--gray-800);
+    text-align: left; transition: all 0.15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-action:hover { border-color: var(--blue-mid); background: var(--blue-light); color: var(--blue); }
+  .btn-action .icon { font-size: 15px; }
+  .btn-action .label { flex: 1; }
+  .btn-action .hint { font-size: 10px; color: var(--gray-400); }
+
+  /* Error */
+  #error-msg { color: var(--red); padding: 10px 16px; font-size: 12px; display: none; }
+  .hidden { display: none !important; }
+  #results { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">W</div>
+  <div class="header-text">
+    <h1>WCAG Compliance Checker</h1>
+    <p>Accessibility audit for the current page</p>
+  </div>
+  <div class="wcag-version-badge">2.2</div>
+</div>
+
+<div class="scan-area">
+  <button id="scan-btn">
+    <span>🔍</span> Run WCAG 2.2 Audit
+  </button>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <span>Scanning for accessibility issues…</span>
+</div>
+
+<div id="error-msg"></div>
+
+<div id="results">
+
+  <!-- Score -->
+  <div class="score-section">
+    <div class="score-ring">
+      <svg viewBox="0 0 70 70" xmlns="http://www.w3.org/2000/svg">
+        <circle class="track" cx="35" cy="35" r="29" />
+        <circle class="fill" id="ring-fill" cx="35" cy="35" r="29"
+          stroke-dasharray="182.2" stroke-dashoffset="182.2" />
+      </svg>
+      <div class="label">
+        <span class="num" id="overall-score">0</span>
+        <span class="pct">%</span>
+      </div>
+    </div>
+    <div class="score-meta">
+      <h2>Compliance Score</h2>
+      <div class="url" id="page-url"></div>
+      <div class="issues-badge" id="issues-badge"></div>
+    </div>
+  </div>
+
+  <!-- WCAG 2.2 new criteria summary -->
+  <div style="padding: 10px 16px 0;">
+    <div class="wcag22-banner" id="wcag22-banner">
+      <span class="badge-icon">✨</span>
+      <div class="text">
+        <div class="title">WCAG 2.2 New Criteria</div>
+        <div class="sub" id="wcag22-sub">9 new success criteria checked</div>
+      </div>
+      <div class="wcag22-stat" id="wcag22-stat">—</div>
+    </div>
+  </div>
+
+  <!-- Level A / AA / AAA -->
+  <div class="levels">
+    <div class="level-card" id="level-A">
+      <div class="level-label">LEVEL A</div>
+      <div class="level-score" id="score-A">—</div>
+      <div class="level-sub" id="status-A"></div>
+    </div>
+    <div class="level-card" id="level-AA">
+      <div class="level-label">LEVEL AA</div>
+      <div class="level-score" id="score-AA">—</div>
+      <div class="level-sub" id="status-AA"></div>
+    </div>
+    <div class="level-card" id="level-AAA">
+      <div class="level-label">LEVEL AAA</div>
+      <div class="level-score" id="score-AAA">—</div>
+      <div class="level-sub" id="status-AAA"></div>
+    </div>
+  </div>
+
+  <!-- Principles -->
+  <div class="principles">
+    <div class="principles-title">WCAG 4 Principles (POUR)</div>
+    <div class="principle-row">
+      <span class="principle-icon">👁</span>
+      <span class="principle-label">Perceivable</span>
+      <div class="bar-track"><div class="bar-fill" id="bar-perceivable"></div></div>
+      <span class="principle-pct" id="pct-perceivable"></span>
+    </div>
+    <div class="principle-row">
+      <span class="principle-icon">⌨</span>
+      <span class="principle-label">Operable</span>
+      <div class="bar-track"><div class="bar-fill" id="bar-operable"></div></div>
+      <span class="principle-pct" id="pct-operable"></span>
+    </div>
+    <div class="principle-row">
+      <span class="principle-icon">💡</span>
+      <span class="principle-label">Understandable</span>
+      <div class="bar-track"><div class="bar-fill" id="bar-understandable"></div></div>
+      <span class="principle-pct" id="pct-understandable"></span>
+    </div>
+    <div class="principle-row">
+      <span class="principle-icon">⚙</span>
+      <span class="principle-label">Robust</span>
+      <div class="bar-track"><div class="bar-fill" id="bar-robust"></div></div>
+      <span class="principle-pct" id="pct-robust"></span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-action" id="open-panel-btn">
+      <span class="icon">📋</span>
+      <span class="label">Full detailed report</span>
+      <span class="hint">Side panel →</span>
+    </button>
+    <button class="btn-action" id="preview-btn">
+      <span class="icon">👁</span>
+      <span class="label">Preview fixed version</span>
+      <span class="hint">New tab</span>
+    </button>
+    <button class="btn-action" id="download-btn">
+      <span class="icon">⬇</span>
+      <span class="label">Download fixed HTML</span>
+      <span class="hint">WCAG 2.2 patched</span>
+    </button>
+  </div>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "WCAG 2.2 Compliance Checker",
+  "version": "2.0.0",
+  "description": "Full WCAG 2.2 audit across all 4 principles and 3 levels. Includes 9 new 2.2 criteria, removes deprecated 4.1.1 Parsing, and generates a fixed HTML version.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "WCAG 2.2 Compliance Checker"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fixed-preview/preview.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
