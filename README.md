@@ -1,1 +1,0 @@
-# WCAG-and-Nielsen-s-Heuristics-based-Browser-extension
